@@ -1,0 +1,22 @@
+<Project>
+  <!--
+    The package version and its Scorpio dependency pin are independent.
+    A local development version must never flow into the published dependency range.
+  -->
+  <PropertyGroup>
+    <ScorpioEventBusVersionMajor>0</ScorpioEventBusVersionMajor>
+    <ScorpioEventBusVersionMinor>1</ScorpioEventBusVersionMinor>
+    <ScorpioEventBusVersionPatch>5</ScorpioEventBusVersionPatch>
+    <ScorpioEventBusVersionSuffix>preview.1</ScorpioEventBusVersionSuffix>
+    <ScorpioEventBusVersionBuild>0</ScorpioEventBusVersionBuild>
+    <ScorpioEventBusVersionPrefix>$(ScorpioEventBusVersionMajor).$(ScorpioEventBusVersionMinor).$(ScorpioEventBusVersionPatch)</ScorpioEventBusVersionPrefix>
+    <!-- AssemblyVersion stays compatible within a package line; FileVersion carries the build. -->
+    <ScorpioEventBusAssemblyVersion>$(ScorpioEventBusVersionPrefix).0</ScorpioEventBusAssemblyVersion>
+    <ScorpioEventBusFileVersion>$(ScorpioEventBusVersionPrefix).$(ScorpioEventBusVersionBuild)</ScorpioEventBusFileVersion>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ScorpioNuGetVersion>0.1.5</ScorpioNuGetVersion>
+    <ScorpioEventBusNuGetVersion>$(ScorpioEventBusVersionPrefix)</ScorpioEventBusNuGetVersion>
+    <ScorpioEventBusNuGetVersion Condition="'$(ScorpioEventBusVersionSuffix)' != ''">$(ScorpioEventBusVersionPrefix)-$(ScorpioEventBusVersionSuffix)</ScorpioEventBusNuGetVersion>
+  </PropertyGroup>
+</Project>

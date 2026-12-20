@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyTitle>Scorpio.EventBus.Tests</AssemblyTitle>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Scorpio.EventBus\Scorpio.EventBus.csproj" />
+  </ItemGroup>
+
+</Project>

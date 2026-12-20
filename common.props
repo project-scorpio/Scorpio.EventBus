@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <Authors>Zidan.Wang</Authors>
+    <Company>Pluto Studio</Company>
+    <Copyright>Copyright © Pluto Studio 2015-2026</Copyright>
+    <Product>Scorpio.EventBus</Product>
+    <Description>Scorpio.EventBus provides explicit, ordered in-process event dispatch for the Scorpio framework.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://project-scorpio.github.io/Scorpio.EventBus/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/project-scorpio/Scorpio.EventBus</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <StandardTargetFrameworks>netstandard2.0;net10.0</StandardTargetFrameworks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

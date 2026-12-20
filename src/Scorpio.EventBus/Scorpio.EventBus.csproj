@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <VersionPrefix>$(ScorpioEventBusVersionPrefix)</VersionPrefix>
+    <VersionSuffix>$(ScorpioEventBusVersionSuffix)</VersionSuffix>
+    <AssemblyVersion>$(ScorpioEventBusAssemblyVersion)</AssemblyVersion>
+    <FileVersion>$(ScorpioEventBusFileVersion)</FileVersion>
+    <AssemblyTitle>Scorpio EventBus</AssemblyTitle>
+    <Description>Explicit, ordered in-process event dispatch for the Scorpio framework.</Description>
+    <PackageTags>Scorpio;EventBus;Events;Modularity;InProcess</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UseLocalProjectReferences)' == 'true'">
+    <ProjectReference Include="$(ScorpioCoreProject)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseLocalProjectReferences)' != 'true'">
+    <PackageReference Include="Scorpio" VersionOverride="$(ScorpioNuGetVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+</Project>
