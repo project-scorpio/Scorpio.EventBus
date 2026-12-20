@@ -1,0 +1,41 @@
+name: SonarCloud governance
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: One-off SonarCloud project administration
+        required: true
+        type: choice
+        options:
+          - set-eventbus-main
+          - select-aspect-gate
+
+permissions: {}
+
+jobs:
+  govern:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Make main the main branch for EventBus
+        if: inputs.operation == 'set-eventbus-main'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          curl --silent --show-error --fail-with-body -X POST \
+            -H "Authorization: Bearer $SONAR_TOKEN" \
+            --data-urlencode "project=project-scorpio_Scorpio.EventBus" \
+            --data-urlencode "branch=main" \
+            "https://sonarcloud.io/api/project_branches/set_main"
+
+      - name: Assign the organization's default Sonar way gate to Aspect
+        if: inputs.operation == 'select-aspect-gate'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          curl --silent --show-error --fail-with-body -X POST \
+            -H "Authorization: Bearer $SONAR_TOKEN" \
+            --data-urlencode "projectKey=project-scorpio_Scorpio.Aspect" \
+            --data-urlencode "gateId=9" \
+            "https://sonarcloud.io/api/qualitygates/select"
