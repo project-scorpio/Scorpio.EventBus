@@ -1,6 +1,6 @@
 # 验证记录
 
-记录日期：2026-12-20（Asia/Shanghai）。当前版本 `0.1.5-preview.1`。以下是本次在开发机执行的验证事实；真实云端流水线状态在首次推送后补充到本文件。
+记录日期：2026-12-20（Asia/Shanghai）。当前版本 `0.1.5-preview.1`。以下分别记录本次在开发机执行的验证事实，以及首次推送到 GitHub 后的真实云端流水线结果。
 
 ## 环境
 
@@ -19,8 +19,11 @@
 | GitHub Actions tag `Package` 模拟（`GITHUB_REF=refs/tags/v0.1.5-preview.1`、run 42、`--target=Package --openCoverage=false`，无令牌/密钥） | 退出 0；Clean → Sonar 无令牌回退 Build+Test → ReportGenerator → Package；0 warning / 0 error，43 个测试通过；生成 `artifacts/Scorpio.EventBus.0.1.5-preview.1.nupkg` 与 `...snupkg` |
 | GitHub Actions tag 默认入口模拟并推送临时本地目录源（`GITHUB_REF=refs/tags/v0.1.5-preview.1`、run 102、`--openCoverage=false`，`NUGET_API_KEY` 为临时测试假值、`NUGET_SOURCE` 与 `NUGET_SYMBOL_SOURCE` 指向本次临时目录） | 退出 0；Clean → Sonar 无令牌回退 Build+Test（Release）→ ReportGenerator → Package → Publish；43 个测试通过；生成 `0.1.5-preview.1` 的 `.nupkg` 与 `.snupkg`；普通包已推送到临时目录源。日志含 `已推送包。`，临时密钥未出现在日志中；本地目录源只保留 `.nupkg`，不保存 `.snupkg` |
 | GitHub Actions `push dev` 默认入口模拟并推送临时本地目录源（`GITHUB_REF=refs/heads/dev`、run 103） | 退出 0；Clean → Sonar 无令牌回退 Build+Test（Release）→ ReportGenerator → Package → Publish；43 个测试通过；包版本按每日规则变为 `0.1.5-preview.1-dev.103`，`.nupkg` 与 `.snupkg` 生成成功，临时目录源收到 `Scorpio.EventBus.0.1.5-preview.1-dev.103.nupkg`；日志不含临时密钥 |
+| GitHub Actions `push main` 真实运行（run `50627586528`，job `156218888025`，提交 `c69cb92`，`status=completed`、`conclusion=success`） | 全部步骤成功：检出、安装 .NET SDK `10.0.100`、克隆 `Scorpio.Core` `v0.1.5` 到同级目录、`build.ps1` 默认入口、上传测试与覆盖率产物。日志确认真实 `Release` 构建成功、43/43 个测试通过（0 失败、0 跳过），并实际执行了 SonarCloud 扫描。仅上传 `test-results-1-1`（约 1.04 MB），没有包产物，也未发布；符合 `main` 只构建和测试的设计 |
 
 注意：以上 `NUGET_SOURCE` 都是本次验证创建的临时本地目录，不是 nuget.org、MyGet 或团队源。模拟只验证环境识别、版本后缀、打包、命令参数与推送流程；不能替代真实凭据、真实源或云端运行。
+
+本地默认构建和模拟构建的日志均显示 0 warning / 0 error。真实 GHA 运行开启了 SonarCloud 分析器：源码构建输出 `Build succeeded.`、`27 Warning(s)`、`0 Error(s)`，测试构建输出 `12 Warning(s)`、`0 Error(s)`；警告是 Sonar 规则对未修改的 Core 源码与本次 EventBus 源码的静态分析提示（例如 `S8970`、`S2325`、`S3246`），不是编译失败，也不表示本地与云端的构建结果相互矛盾。这些非阻塞警告没有在本次迁移中逐一整改。
 
 ### 包内容
 
@@ -56,8 +59,8 @@ dotnet test .\test\Scorpio.EventBus.Tests\Scorpio.EventBus.Tests.csproj -c Relea
 
 ## 未执行 / 发布前仍应做
 
-- 真实 GitHub Actions 云端运行及结果、真实 PR 到 `dev` 和云端 `dev` / tag 触发矩阵需要推送后验证；本地未配置任何仓库 secret，本记录不把本地模拟冒称为云端成功。
-- 未配置真实 `SONAR_TOKEN`：未创建或扫描 SonarCloud `project-scorpio_Scorpio.EventBus` 项目，未检查质量门禁。真实 GitHub Actions 的 Sonar 步骤在无令牌时会跳过并回退构建测试。
+- 已完成真实 `push main` 的 GitHub Actions 运行；真实 PR 到 `main` / `dev`、云端 `dev` 或 tag 触发后的打包与发布流程尚未实际触发，本地模拟不能替代这些云端场景。
+- 首次真实运行的环境已经提供 `SONAR_TOKEN`（日志中为掩码，仓库级 `gh secret list` 无记录，配置来源由维护者确认），SonarScanner 的 pre/post-processing 成功，已实际扫描 SonarCloud `project-scorpio_Scorpio.EventBus`（组织 `project-scorpio`，分支 `main`）。之后通过公开质量门禁 API 查询结果为 **`ERROR`**：新代码安全评级 `D`（阈值要求 A）与新代码覆盖率 `18.9%`（阈值 `≥ 80%`）不通过，其他条件通过。扫描提交成功不等于质量门禁通过；本次未修复该门禁结果中的问题，发布前应查看报告并处理或由维护者决定是否接受。无令牌时本地 Sonar 步骤跳过并回退构建测试的行为仍由本地模拟覆盖。
 - 未向 nuget.org、MyGet 或团队任何真实源推送；未验证真实凭据权限、重复包冲突、回滚、发布后的公共源安装升级或 `.snupkg` 在真实符号服务器的可用性。
 - `build.sh` 未在 Bash 中实跑；本次 Windows 验证使用 Windows PowerShell 5.1 执行 `build.ps1`。`build.cmd` 包装未单独实跑。
 - 未执行性能基准、长时间压力/内存泄漏、进程崩溃、Outbox/持久化/跨进程投递测试；按设计本库不提供这些可靠消息基础设施。

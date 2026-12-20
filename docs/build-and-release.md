@@ -45,7 +45,7 @@ Cake 参数使用 `--target=...`、`--configuration=...` 形式；`--configurati
 
 ### SonarCloud
 
-Sonar 阶段只读取环境变量 `SONAR_TOKEN`，不会把令牌拼到命令行或打印。项目键为 `project-scorpio_Scorpio.EventBus`，组织为 `project-scorpio`，OpenCover 报告路径写入 scanner 参数。PR 构建传入 `sonar.pullrequest.key`，在 GitHub Actions 上还显式传入 `sonar.pullrequest.branch` 与 `sonar.pullrequest.base`；其他分支传入 `sonar.branch.name`。本仓库尚未配置 `SONAR_TOKEN`，真实扫描未执行；无令牌时流水线会回退为 Build/Test 并成功完成。
+Sonar 阶段只读取环境变量 `SONAR_TOKEN`，不会把令牌拼到命令行或打印。项目键为 `project-scorpio_Scorpio.EventBus`，组织为 `project-scorpio`，OpenCover 报告路径写入 scanner 参数。PR 构建传入 `sonar.pullrequest.key`，在 GitHub Actions 上还显式传入 `sonar.pullrequest.branch` 与 `sonar.pullrequest.base`；其他分支传入 `sonar.branch.name`。没有令牌时流水线会回退为 Build/Test 并成功完成；本仓库首次真实 GitHub Actions 运行（run `50627586528`）的环境已经注入 `SONAR_TOKEN`，SonarScanner 成功提交了对 `project-scorpio_Scorpio.EventBus` 的扫描。该次质量门禁查询结果为 `ERROR`（新代码安全评级 `D`、新代码覆盖率 `18.9%`，其余条件通过）；`ANALYSIS SUCCESSFUL` 只代表分析报告提交成功，不代表门禁通过，详见[验证记录](verification.md)。
 
 ## 依赖模式
 
@@ -104,7 +104,7 @@ Sonar 阶段只读取环境变量 `SONAR_TOKEN`，不会把令牌拼到命令行
 | `NUGET_API_KEY` | 发布时必需 | NuGet 源 API Key；兼容旧名 `NugetApiKey`；`dev` 推送或 tag 缺少它时 Publish 失败 |
 | `NUGET_SOURCE` | 可选 | 包推送源；兼容旧名 `NugetPushUrl`；都未设置时默认 `https://www.myget.org/F/project-scorpio/api/v2/package` |
 | `NUGET_SYMBOL_SOURCE` | 可选 | 符号包推送源；兼容旧名 `SymbolsPushUrl`；未设置时沿用 `NUGET_SOURCE` |
-| `SONAR_TOKEN` | 可选 | 未设置时跳过 SonarCloud 并回退 Build/Test；设置后执行真实扫描 |
+| `SONAR_TOKEN` | 可选（未设置时跳过并回退 Build/Test） | 首次真实运行已由运行环境提供并执行真实扫描；配置可在组织或仓库层级，维护者应在仓库设置中确认来源与轮换 |
 
 `Publish` 缺少 API Key 会直接失败，不会静默跳过。推送命令为 `dotnet nuget push <package> --source <source> --api-key <secret> --skip-duplicate`，先用普通 `.nupkg`、再用 `.snupkg`；密钥以 `AppendQuotedSecret` 掩码，不写入日志。真实外部推送本次未执行，只用临时本地目录源模拟验证了命令与参数路径（目录源不保存 `.snupkg`）。
 
@@ -112,5 +112,5 @@ Sonar 阶段只读取环境变量 `SONAR_TOKEN`，不会把令牌拼到命令行
 
 1. 确认 `versions.props` 的 EventBus 版本字段和 `ScorpioNuGetVersion` 已更新，且对应的 `Scorpio.Core` tag 可访问（或团队另外配置了发布版 Core 的 NuGet 源）。
 2. 本地运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 --openCoverage=false`，确认 43 个测试通过、0 warning / 0 error，并生成覆盖率报告。
-3. 在 GitHub Actions 上确认真实 `Release` 构建、Core 克隆、测试与覆盖率；配置 `SONAR_TOKEN` 后再检查 SonarCloud 质量门禁。
+3. 在 GitHub Actions 上确认真实 `Release` 构建、Core 克隆、测试与覆盖率；首次 `push main` 已通过真实运行验证。若 `SONAR_TOKEN` 可用则检查 SonarCloud 质量门禁（首次扫描提交成功，但门禁为 `ERROR`，需先处理或由维护者明确接受）。
 4. 先在 `dev` 分支验证每日包名与发布凭据，再由维护者推送 tag 触发预览包。当前预览版只生成了本地包，未上传 nuget.org、MyGet 或任何公共源；实际发布仍需维护者配置密钥并执行，并完成独立的发布评审。
