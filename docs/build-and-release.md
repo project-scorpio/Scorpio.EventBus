@@ -45,7 +45,7 @@ Cake 参数使用 `--target=...`、`--configuration=...` 形式；`--configurati
 
 ### SonarCloud
 
-Sonar 阶段只读取环境变量 `SONAR_TOKEN`，不会把令牌拼到命令行或打印。项目键为 `project-scorpio_Scorpio.EventBus`，组织为 `project-scorpio`，OpenCover 报告路径已写入 scanner 参数。`sonar.exclusions` 排除构建产物、工具目录以及 CI 为项目引用克隆到同级目录的 `Scorpio.Core`；`sonar.coverage.exclusions` 排除 `build.ps1`、`build.sh`、`build.cmd` 这些没有 .NET 覆盖率语义的 CI 脚本。PR 构建传入 `sonar.pullrequest.key`，在 GitHub Actions 上还显式传入 `sonar.pullrequest.branch` 与 `sonar.pullrequest.base`；非 PR 且分支不是 `main` 时才传入 `sonar.branch.name`，`main` 推送作为项目的主分支分析。没有令牌时流水线会回退为 Build/Test 并成功完成。真实 `main` 分析已成功（提交 `0ea6ad0`，2026-12-20T13:48:37Z），SonarCloud 项目默认分支为 `main`，当前质量门禁为 `OK`；最近核对的行覆盖率为 `98.0%`、分支覆盖率 `93.8%`、总体覆盖率 `96.6%`。历史首次扫描的质量门禁问题及本次修正过程见[验证记录](verification.md)。
+Sonar 阶段只读取环境变量 `SONAR_TOKEN`，不会把令牌拼到命令行或打印。项目键为 `project-scorpio_Scorpio.EventBus`，组织为 `project-scorpio`，OpenCover 报告路径已写入 scanner 参数。`sonar.exclusions` 排除构建产物、工具目录以及 CI 为项目引用克隆到同级目录的 `Scorpio.Core`；`sonar.coverage.exclusions` 排除 `build.ps1`、`build.sh`、`build.cmd` 这些没有 .NET 覆盖率语义的 CI 脚本。PR 构建传入 `sonar.pullrequest.key`，在 GitHub Actions 上还显式传入 `sonar.pullrequest.branch` 与 `sonar.pullrequest.base`；非 PR 且分支不是 `main` 时才传入 `sonar.branch.name`，`main` 推送作为项目的主分支分析。没有令牌时流水线会回退为 Build/Test 并成功完成。真实 `main` 最新分析已成功（提交 `38200c7`，2026-12-20T13:53:16Z），SonarCloud 项目默认分支为 `main`，当前质量门禁为 `OK`；最近核对的行覆盖率为 `98.0%`、分支覆盖率 `93.8%`、总体覆盖率 `96.6%`。历史首次扫描的质量门禁问题及本次修正过程见[验证记录](verification.md)。
 
 ## 依赖模式
 
