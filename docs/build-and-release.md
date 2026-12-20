@@ -41,11 +41,11 @@ Cake 参数使用 `--target=...`、`--configuration=...` 形式；`--configurati
 
 ### 测试与覆盖率
 
-`Test` 使用 `coverlet.runsettings`，以 XPlat Code Coverage 的 OpenCover 格式写入 `TestResults/**/coverage.opencover.xml`。随后 ReportGenerator 合并报告，生成 `.coverreports/index.html`。本地默认完成后会调用系统默认程序打开报告；自动化环境请传 `--openCoverage=false`。任一测试失败、没有覆盖率文件或 ReportGenerator 失败都会让构建失败。
+`Test` 使用 `coverlet.runsettings`，以 XPlat Code Coverage 的 OpenCover 格式写入 `TestResults/**/coverage.opencover.xml`。配置通过 `Include` 只收集 `Scorpio.EventBus` 自有程序集的覆盖率，并排除测试工程及 CI 检出到同级目录的 `Scorpio.Core` 源码。随后 ReportGenerator 合并报告，`-assemblyfilters:+Scorpio.EventBus` 让 `.coverreports/index.html` 只展示本仓库产品代码。本地默认完成后会调用系统默认程序打开报告；自动化环境请传 `--openCoverage=false`。任一测试失败、没有覆盖率文件或 ReportGenerator 失败都会让构建失败。
 
 ### SonarCloud
 
-Sonar 阶段只读取环境变量 `SONAR_TOKEN`，不会把令牌拼到命令行或打印。项目键为 `project-scorpio_Scorpio.EventBus`，组织为 `project-scorpio`，OpenCover 报告路径写入 scanner 参数。PR 构建传入 `sonar.pullrequest.key`，在 GitHub Actions 上还显式传入 `sonar.pullrequest.branch` 与 `sonar.pullrequest.base`；其他分支传入 `sonar.branch.name`。没有令牌时流水线会回退为 Build/Test 并成功完成；本仓库首次真实 GitHub Actions 运行（run `50627586528`）的环境已经注入 `SONAR_TOKEN`，SonarScanner 成功提交了对 `project-scorpio_Scorpio.EventBus` 的扫描。该次质量门禁查询结果为 `ERROR`（新代码安全评级 `D`、新代码覆盖率 `18.9%`，其余条件通过）；`ANALYSIS SUCCESSFUL` 只代表分析报告提交成功，不代表门禁通过，详见[验证记录](verification.md)。
+Sonar 阶段只读取环境变量 `SONAR_TOKEN`，不会把令牌拼到命令行或打印。项目键为 `project-scorpio_Scorpio.EventBus`，组织为 `project-scorpio`，OpenCover 报告路径已写入 scanner 参数。`sonar.exclusions` 排除构建产物、工具目录以及 CI 为项目引用克隆到同级目录的 `Scorpio.Core`；`sonar.coverage.exclusions` 排除 `build.ps1`、`build.sh`、`build.cmd` 这些没有 .NET 覆盖率语义的 CI 脚本。PR 构建传入 `sonar.pullrequest.key`，在 GitHub Actions 上还显式传入 `sonar.pullrequest.branch` 与 `sonar.pullrequest.base`；非 PR 且分支不是 `main` 时才传入 `sonar.branch.name`，`main` 推送作为项目的主分支分析。没有令牌时流水线会回退为 Build/Test 并成功完成。真实 `main` 分析已成功（提交 `0ea6ad0`，2026-12-20T13:48:37Z），SonarCloud 项目默认分支为 `main`，当前质量门禁为 `OK`；最近核对的行覆盖率为 `98.0%`、分支覆盖率 `93.8%`、总体覆盖率 `96.6%`。历史首次扫描的质量门禁问题及本次修正过程见[验证记录](verification.md)。
 
 ## 依赖模式
 
@@ -111,6 +111,6 @@ Sonar 阶段只读取环境变量 `SONAR_TOKEN`，不会把令牌拼到命令行
 ## 发布前检查
 
 1. 确认 `versions.props` 的 EventBus 版本字段和 `ScorpioNuGetVersion` 已更新，且对应的 `Scorpio.Core` tag 可访问（或团队另外配置了发布版 Core 的 NuGet 源）。
-2. 本地运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 --openCoverage=false`，确认 43 个测试通过、0 warning / 0 error，并生成覆盖率报告。
-3. 在 GitHub Actions 上确认真实 `Release` 构建、Core 克隆、测试与覆盖率；首次 `push main` 已通过真实运行验证。若 `SONAR_TOKEN` 可用则检查 SonarCloud 质量门禁（首次扫描提交成功，但门禁为 `ERROR`，需先处理或由维护者明确接受）。
+2. 本地运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 --openCoverage=false`，确认 43 个测试通过、0 error，并生成只含自有产品程序集的覆盖率报告。
+3. 在 GitHub Actions 上确认真实 `Release` 构建、Core 克隆、测试与覆盖率；`push main` 与手动触发已通过真实运行验证。`SONAR_TOKEN` 可用时会执行 SonarCloud 分析并检查最新提交的质量门禁；本次范围修正后为 `OK`。
 4. 先在 `dev` 分支验证每日包名与发布凭据，再由维护者推送 tag 触发预览包。当前预览版只生成了本地包，未上传 nuget.org、MyGet 或任何公共源；实际发布仍需维护者配置密钥并执行，并完成独立的发布评审。

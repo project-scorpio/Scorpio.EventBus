@@ -57,10 +57,19 @@ dotnet test .\test\Scorpio.EventBus.Tests\Scorpio.EventBus.Tests.csproj -c Relea
 
 43 个测试覆盖：公共 API 契约（接口/模块/扩展方法/不可变数据与参数校验）；DI 注册幂等与显式注册；Transient/Scoped/Singleton 的生命周期、独立 scope、释放与不同发布者隔离；DI 顺序先于手动订阅、同发布顺序 `await`、快照与之后新增/退订、精确事件类型匹配；并发发布、线程安全、订阅与释放竞争；处理器同步抛错、异步故障、取消、null Task、后续处理器不执行、不重试不包装；发布前/中/后的取消与合作式语义；内联重入与不递归多态；手动 `Subscribe` 实例与委托的释放责任及重复退订。
 
+## 2026-12-20：覆盖率口径与 SonarCloud 修正
+
+- **根因**：CI 将 `Scorpio.Core` `v0.1.5` 检出到 `D:\a\Scorpio.EventBus\Scorpio.Core`，SonarScanner 以父目录为项目根，把外部 Core 与 CI 脚本也计入新代码。原报告混合了自身实现、Core 与 PowerShell 脚本。
+- **修改**（提交 `c0265ba`）：`coverlet.runsettings` 只包含 `[Scorpio.EventBus]*` 并排除同级 Core 与测试；ReportGenerator 只聚合 `+Scorpio.EventBus`；Sonar 排除 `**/Scorpio.Core/**` 与构建脚本，并只在非 `main` 分支附加 `sonar.branch.name`。这些排除只针对外部依赖和 CI 脚本，不排除自身产品代码。
+- **本地验证**：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 --openCoverage=false` 退出 0；43 tests 全部通过；ReportGenerator 只输出 4 个类/4 个文件的 `Scorpio.EventBus` 覆盖率。ReportGenerator 汇总行覆盖 `140/144 = 97.2%`、分支覆盖 `45/48 = 93.7%`（未覆盖 4 行）。
+- **真实 CI**：提交 `0ea6ad0` 的两轮 `workflow_dispatch` 均成功（[run 50632627404](https://github.com/project-scorpio/Scorpio.EventBus/actions/runs/50632627404)、[run 50633068992](https://github.com/project-scorpio/Scorpio.EventBus/actions/runs/50633068992)）。第二轮日志确认 `Passed: 43`、`Failed: 0`、`ANALYSIS SUCCESSFUL`，并正常上传覆盖率产物。
+- **SonarCloud 最终结果**（`project-scorpio_Scorpio.EventBus`，`branch=main`，revision `0ea6ad0`，分析时间 2026-12-20T13:48:37Z）：项目唯一分支为 `main` 且 `isMain=true`；质量门禁 `OK`；`coverage=96.6%`、`line_coverage=98.0%`、`branch_coverage=93.8%`、`uncovered_lines=2`、`ncloc=517`。该轮门禁核对的是 4 个新代码评级/安全热点条件（均 OK），没有把历史误归为 `master` 或重复计入外部 Core。
+- **说明**：SonarCloud 与 ReportGenerator 对可执行行的统计口径不同，因此 `98.0%` 与 `97.2%` 不要求逐位相等；两者均只统计本仓库产品代码。修复了覆盖率报告范围与 Sonar 分支/安全归因，未为覆盖率阈值编写追加测试，也未改动 `Scorpio.Core`、旧 `scorpio` 或其他仓库的产品代码。
+
 ## 未执行 / 发布前仍应做
 
 - 已完成真实 `push main` 的 GitHub Actions 运行；真实 PR 到 `main` / `dev`、云端 `dev` 或 tag 触发后的打包与发布流程尚未实际触发，本地模拟不能替代这些云端场景。
-- 首次真实运行的环境已经提供 `SONAR_TOKEN`（日志中为掩码，仓库级 `gh secret list` 无记录，配置来源由维护者确认），SonarScanner 的 pre/post-processing 成功，已实际扫描 SonarCloud `project-scorpio_Scorpio.EventBus`（组织 `project-scorpio`，分支 `main`）。之后通过公开质量门禁 API 查询结果为 **`ERROR`**：新代码安全评级 `D`（阈值要求 A）与新代码覆盖率 `18.9%`（阈值 `≥ 80%`）不通过，其他条件通过。扫描提交成功不等于质量门禁通过；本次未修复该门禁结果中的问题，发布前应查看报告并处理或由维护者决定是否接受。无令牌时本地 Sonar 步骤跳过并回退构建测试的行为仍由本地模拟覆盖。
+- 真实运行的环境已提供 `SONAR_TOKEN`（日志中为掩码，仓库级 `gh secret list` 无记录）。首次扫描（run `50627586528`）因外部 Core 与 CI 脚本被计入，门禁为 `ERROR`（新代码安全评级 `D`、新代码覆盖率 `18.9%`）；该历史结果已由上面的 2026-12-20 修复取代。无令牌时本地 Sonar 步骤跳过并回退构建测试的行为仍由本地模拟覆盖。
 - 未向 nuget.org、MyGet 或团队任何真实源推送；未验证真实凭据权限、重复包冲突、回滚、发布后的公共源安装升级或 `.snupkg` 在真实符号服务器的可用性。
 - `build.sh` 未在 Bash 中实跑；本次 Windows 验证使用 Windows PowerShell 5.1 执行 `build.ps1`。`build.cmd` 包装未单独实跑。
 - 未执行性能基准、长时间压力/内存泄漏、进程崩溃、Outbox/持久化/跨进程投递测试；按设计本库不提供这些可靠消息基础设施。
